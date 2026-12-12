@@ -143,7 +143,7 @@ export default function MobileGraphControls({
               title={t('cosmograph.presentation.reset', { defaultValue: 'Reset view' })}
               className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-stone-300 bg-white text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700"
             >
-              <Focus className="h-5 w-5" aria-hidden="true" />
+              <Focus className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           )}
           <button
@@ -155,7 +155,7 @@ export default function MobileGraphControls({
             aria-expanded={sheetOpen}
             className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-teal-900 bg-teal-800 text-white shadow-[0_12px_28px_rgba(15,118,110,0.28)] transition-transform active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
           >
-            <SlidersHorizontal className="h-5 w-5" aria-hidden />
+            <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden />
             {activeFilterCount > 0 && (
               <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#fffdf9] bg-orange-700 px-1 font-body text-[10px] font-bold">
                 {activeFilterCount}

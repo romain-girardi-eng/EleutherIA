@@ -1,0 +1,189 @@
+/* The route marker disappears when the workspace unmounts. */
+body:has(.graph-visualizer-shell) {
+  --visualizer-header: #0c1e2d;
+  --visualizer-navigation: #102536;
+  --visualizer-rule: #2b4355;
+  --visualizer-text: #edf4fa;
+  --visualizer-muted: #c1d2e0;
+  --visualizer-accent: #9ce5df;
+}
+
+body:has(.graph-visualizer-shell)::before,
+body:has(.graph-visualizer-shell)::after {
+  display: none;
+}
+
+/* Global navigation, excluding headers belonging to workspace panels. */
+body:has(.graph-visualizer-shell)
+  :is(header, [role="banner"]):not(.graph-visualizer-shell *) {
+  color: var(--visualizer-text) !important;
+  background: var(--visualizer-header) !important;
+  background-image: none !important;
+  border-color: var(--visualizer-rule) !important;
+  box-shadow: 0 1px 0 var(--visualizer-rule) !important;
+  backdrop-filter: none !important;
+}
+
+body:has(.graph-visualizer-shell)
+  :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+  :is(nav, [role="navigation"]) {
+  color: var(--visualizer-text);
+  background-color: transparent !important;
+  border-color: var(--visualizer-rule) !important;
+}
+
+body:has(.graph-visualizer-shell)
+  :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+  :is(a, button):not([role="menuitem"]):not([class*="bg-orange"]):not([class*="bg-amber"]):not([class*="bg-stone-9"]):not([class*="bg-black"]):not([role="menu"] *):not([role="dialog"] *):not([class*="absolute"] *):not([class*="fixed"] [class*="absolute"] *) {
+  color: var(--visualizer-text) !important;
+}
+
+body:has(.graph-visualizer-shell)
+  :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+  :is(a, button):focus-visible {
+  outline: 2px solid var(--visualizer-accent);
+  outline-offset: 3px;
+}
+
+body:has(.graph-visualizer-shell)
+  :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+  :is(a[aria-current="page"], a[href="/visualizer"]) {
+  color: #e5fffb !important;
+  background: #1b4051 !important;
+  border-color: #467083 !important;
+  box-shadow: inset 0 0 0 1px #467083 !important;
+}
+
+body:has(.graph-visualizer-shell)
+  :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+  a[href="/"] img {
+  filter: brightness(0) invert(1);
+  opacity: 0.94;
+}
+
+/* Workspace navigation. Keep popovers and other modes independent. */
+.graph-visualizer-shell .graph-visualizer-chrome > *:not([role="dialog"]):not([role="menu"]) {
+  background: var(--visualizer-navigation) !important;
+  color: var(--visualizer-text) !important;
+  border-color: var(--visualizer-rule) !important;
+  box-shadow: 0 1px 0 var(--visualizer-rule) !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is([role="tablist"], [role="navigation"]) {
+  background: transparent !important;
+  border-color: var(--visualizer-rule) !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is([class*="text-stone-"], [class*="text-neutral-"], [class*="text-gray-"], [class*="text-zinc-"]):not([role="dialog"] *):not([role="menu"] *) {
+  color: var(--visualizer-muted) !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is(h1, h2, strong, [class*="text-stone-9"], [class*="text-stone-8"]):not([role="dialog"] *):not([role="menu"] *) {
+  color: var(--visualizer-text) !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is([class*="text-orange-"], [class*="text-amber-"]):not([role="dialog"] *):not([role="menu"] *) {
+  color: #ffc795 !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is(button, [role="tab"]):not([role="dialog"] *):not([role="menu"] *) {
+  color: var(--visualizer-muted) !important;
+  background: transparent !important;
+  border-color: var(--visualizer-rule) !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is(button, [role="tab"]):not(:disabled):hover {
+  color: #fff !important;
+  background: #1a374a !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is([role="tab"][aria-selected="true"], [aria-current="page"]) {
+  color: #b7f4ed !important;
+  background: #173748 !important;
+  box-shadow: inset 0 -2px 0 #91ded7 !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  [role="tab"] :is(span, svg) {
+  color: inherit !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  [role="tab"][aria-selected="true"]::after {
+  background-color: #91ded7 !important;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome button:disabled {
+  color: #91a8ba !important;
+  opacity: 0.55;
+}
+
+.graph-visualizer-shell .graph-visualizer-chrome
+  :is(button, a, [role="tab"]):focus-visible {
+  outline: 2px solid var(--visualizer-accent) !important;
+  outline-offset: -3px;
+}
+
+@media (max-width: 767px) {
+  .graph-visualizer-shell .graph-visualizer-chrome [role="tab"] {
+    min-height: 44px;
+    padding-inline: clamp(5px, 2vw, 10px);
+    font-size: 0.69rem;
+    letter-spacing: 0.055em;
+  }
+}
+
+@media (forced-colors: active) {
+  .graph-visualizer-shell .graph-visualizer-chrome [role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight !important;
+    outline-offset: -3px;
+  }
+}
+
+/* Site header, readable on the night theme of this route only */
+body:has(.graph-visualizer-shell) #navigation {
+  background: #081522;
+  border-color: rgba(162, 199, 224, 0.19);
+}
+
+body:has(.graph-visualizer-shell) #navigation :is(a, button, summary),
+body:has(.graph-visualizer-shell) #navigation :is(a, button) > :is(span, svg) {
+  color: #e6eef7;
+}
+
+/* Menus opened from the header keep their light surface and dark text */
+body:has(.graph-visualizer-shell) #navigation [role="menu"] :is(a, button, span, svg) {
+  color: #1c2b33;
+}
+
+body:has(.graph-visualizer-shell) #navigation :is(a, button):hover {
+  background-color: rgba(162, 199, 224, 0.16);
+}
+
+body:has(.graph-visualizer-shell) #navigation img {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+
+/* Undo, redo and permalink */
+.graph-visualizer-chrome nav > div:last-of-type {
+  background: transparent;
+  border-color: rgba(162, 199, 224, 0.3);
+}
+
+.graph-visualizer-chrome nav > div:last-of-type :is(button, p) {
+  color: #e6eef7;
+  background: transparent;
+}
+
+.graph-visualizer-chrome nav > div:last-of-type button:disabled {
+  color: #7f97ab;
+  opacity: 1;
+}

@@ -3089,6 +3089,10 @@
       "read": "Lire la fiche complète",
       "connections": "Relations",
       "more": "Voir plus de relations"
+    },
+    "refinement": {
+      "size": "Les points les plus grands ont davantage de connexions.",
+      "guide": "Disposition et connexions"
     }
   },
   "scholar": {

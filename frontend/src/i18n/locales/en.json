@@ -3086,6 +3086,10 @@
       "read": "Read full entry",
       "connections": "Connections",
       "more": "See more connections"
+    },
+    "refinement": {
+      "size": "Larger dots have more connections.",
+      "guide": "Layout and connections"
     }
   },
   "scholar": {

@@ -2,6 +2,7 @@ import { AlertTriangle, LoaderCircle, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import GraphWorkspaceChrome from '../components/workspace/GraphWorkspaceChrome';
+import './visualizerChrome.css';
 import {
   GraphWorkspaceProvider,
   useGraphWorkspace,
@@ -30,10 +31,13 @@ function GraphWorkspaceShell() {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 top-12 overflow-hidden bg-[#f7f2e9]"
+      className="graph-visualizer-shell fixed inset-x-0 bottom-0 top-12 overflow-hidden bg-[#f7f2e9]"
+      data-graph-mode={state.mode}
       aria-busy={loading}
     >
-      <GraphWorkspaceChrome />
+      <div className="graph-visualizer-chrome contents">
+        <GraphWorkspaceChrome />
+      </div>
 
       {error ? (
         <WorkspaceLoadError error={error} />

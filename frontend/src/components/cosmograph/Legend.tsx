@@ -130,17 +130,39 @@ export default function Legend({ compact, expanded, onToggle, night }: LegendPro
           {t('cosmograph.legend.title', 'Legend')}
           <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
-        <ul aria-label={t('cosmograph.legend.types', 'Colour = kind of node')}>
-          {palette.map((entry) => (
-            <li key={entry.key}>
-              <i aria-hidden="true" style={{ color: entry.color }} />
-              <span>{entry.label}</span>
-            </li>
-          ))}
-        </ul>
         {expanded && (
           <div id="atlas-inline-legend" className="atlas-legend-popover">
-            <Legend night />
+            <ul
+              className="atlas-compact-palette"
+              aria-label={t('cosmograph.legend.types', 'Colour = kind of node')}
+            >
+              {palette.map((entry) => (
+                <li key={entry.key}>
+                  <i aria-hidden="true" style={{ color: entry.color }} />
+                  <span>{entry.label}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="atlas-compact-scale">
+              <svg viewBox="0 0 38 16" width="38" height="16" aria-hidden="true">
+                <circle cx="3" cy="11" r="1.8" fill="#a2c2d7" />
+                <circle cx="13" cy="9" r="3.5" fill="#b9d8e9" />
+                <circle cx="29" cy="8" r="6.5" fill="#d9eaf4" />
+              </svg>
+              <span>
+                {t('cosmograph.refinement.size', {
+                  defaultValue: 'Larger dots have more connections.',
+                })}
+              </span>
+            </p>
+            <details className="atlas-legend-details">
+              <summary>
+                {t('cosmograph.refinement.guide', {
+                  defaultValue: 'Layout and connections',
+                })}
+              </summary>
+              <Legend night />
+            </details>
           </div>
         )}
       </aside>

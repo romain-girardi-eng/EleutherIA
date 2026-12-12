@@ -2957,6 +2957,10 @@
       "read": "Vollständigen Eintrag lesen",
       "connections": "Verbindungen",
       "more": "Weitere Verbindungen anzeigen"
+    },
+    "refinement": {
+      "size": "Größere Punkte haben mehr Verbindungen.",
+      "guide": "Anordnung und Verbindungen"
     }
   },
   "scholar": {
