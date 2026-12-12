@@ -325,7 +325,7 @@ export function DesktopNav({ inverted, isAuthenticated, username, userRole, onLo
         to={CTA_PATH}
         aria-current={isCtaActive ? 'page' : undefined}
         className={cn(
-          'ml-2 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-semibold',
+          'ml-2 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap h-9 px-3.5 rounded-full text-sm font-semibold',
           'transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60',
           inverted
             ? 'bg-amber-300/90 text-stone-900 hover:bg-amber-200 shadow-[0_8px_20px_-8px_rgba(251,191,36,0.7)]'
