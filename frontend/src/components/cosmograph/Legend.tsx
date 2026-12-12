@@ -112,7 +112,7 @@ export default function Legend(_props: LegendProps) {
         {colours.map((entry) => (
           <li key={entry.key} className={['flex min-w-0 items-center gap-2', entry.key === 'other' ? 'col-span-2' : ''].join(' ')}>
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-stone-900/10" style={{ backgroundColor: entry.color }} />
-            <span className="truncate" title={entry.label}>{entry.label}</span>
+            <span className="min-w-0 break-words leading-5" title={entry.label}>{entry.label}</span>
           </li>
         ))}
       </ul>
@@ -132,7 +132,7 @@ export default function Legend(_props: LegendProps) {
             return !open;
           });
         }}
-        className="mt-3 flex min-h-8 w-full items-center justify-between border-t border-stone-200 pt-2.5 text-left font-semibold text-stone-900 hover:text-orange-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+        className="mt-3 flex min-h-11 w-full items-center justify-between border-t border-stone-200 pt-2.5 text-left font-semibold text-stone-900 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
       >
         {t('cosmograph.legend.layout', 'Reading the layout')}
         <ChevronDown

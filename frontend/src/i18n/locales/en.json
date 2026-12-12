@@ -3073,6 +3073,11 @@
         "reformulation": "Reformulation",
         "unknown": "Node"
       }
+    },
+    "presentation": {
+      "read": "Reading the map",
+      "size": "Larger dots have more connections. Zoom in to reveal smaller entries.",
+      "reset": "Reset view"
     }
   },
   "scholar": {

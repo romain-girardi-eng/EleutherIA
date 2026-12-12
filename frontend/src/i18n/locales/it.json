@@ -2950,6 +2950,11 @@
         "reformulation": "Riformulazione",
         "unknown": "Nodo"
       }
+    },
+    "presentation": {
+      "read": "Come leggere la mappa",
+      "size": "I punti più grandi hanno più collegamenti. Ingrandisci la mappa per vedere le voci più piccole.",
+      "reset": "Ripristina vista"
     }
   },
   "scholar": {

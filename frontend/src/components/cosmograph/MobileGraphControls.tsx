@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'framer-motion';
-import { Filter as FilterIcon, Network, Route, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Filter as FilterIcon, Focus, Network, Route, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import Legend from './Legend';
 
 import type { AtlasEdgeMeta, AtlasNodeMeta } from './AtlasHelpers';
 import KgFilters, { type KgFilterState } from './KgFilters';
@@ -18,6 +19,7 @@ interface MobileGraphControlsProps {
   readonly onFiltersChange: (state: KgFilterState) => void;
   readonly onPickNode: (node: AtlasNodeMeta) => void;
   readonly onOpenPathFinder: () => void;
+  readonly onFitView?: () => void;
   /** Used only when the path service omits edge relations. */
   readonly edges?: ReadonlyArray<AtlasEdgeMeta>;
   /** Lets the host highlight the computed path on the canvas. */
@@ -35,6 +37,7 @@ export default function MobileGraphControls({
   onFiltersChange,
   onPickNode,
   onOpenPathFinder,
+  onFitView,
   edges = EMPTY_EDGES,
   onPathComputed,
 }: MobileGraphControlsProps) {
@@ -42,6 +45,8 @@ export default function MobileGraphControls({
   const reduceMotion = useReducedMotion();
   const dragControls = useDragControls();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
+  const legendId = useId();
   const [pathSource, setPathSource] = useState<AtlasNodeMeta | null>(null);
   const [pathTarget, setPathTarget] = useState<AtlasNodeMeta | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -110,7 +115,7 @@ export default function MobileGraphControls({
     <>
       {/* Bottom dock: search and tools stay within thumb reach and never
           collide with the top-right Explore/Map toggle. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-[max(0.75rem,env(safe-area-inset-left))] pb-[calc(2rem+env(safe-area-inset-bottom))] md:hidden">
+      <div className="atlas-mobile-dock pointer-events-none absolute inset-x-0 bottom-0 z-30 px-[max(0.75rem,env(safe-area-inset-left))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
         <div className="pointer-events-auto flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <KgSearchBar
@@ -125,6 +130,17 @@ export default function MobileGraphControls({
               resultsLabel={t('cosmograph.searchResults', 'Search results')}
             />
           </div>
+          {onFitView && (
+            <button
+              type="button"
+              onClick={onFitView}
+              aria-label={t('cosmograph.controls.fit', 'Fit view')}
+              title={t('cosmograph.presentation.reset', { defaultValue: 'Reset view' })}
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-stone-300 bg-white text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700"
+            >
+              <Focus className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <button
             ref={toolsButtonRef}
             type="button"
@@ -223,6 +239,26 @@ export default function MobileGraphControls({
                   })}
                 </div>
 
+                <div className="atlas-sheet-key mt-4 border-t border-stone-200 pt-2">
+                  <button
+                    type="button"
+                    aria-expanded={legendOpen}
+                    aria-controls={legendOpen ? legendId : undefined}
+                    onClick={() => setLegendOpen((open) => !open)}
+                    className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-left font-body text-sm font-semibold text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                  >
+                    {legendOpen
+                      ? t('cosmograph.legend.hide', 'Hide legend')
+                      : t('cosmograph.legend.show', 'Show legend')}
+                    <span aria-hidden="true">{legendOpen ? '−' : '+'}</span>
+                  </button>
+                  {legendOpen && (
+                    <div id={legendId}>
+                      <Legend />
+                    </div>
+                  )}
+                </div>
+
                 {activeTab === 'filter' && (
                   <div className="mt-5 border-t border-stone-200 pt-4">
                     <KgFilters
@@ -258,8 +294,8 @@ export default function MobileGraphControls({
                       labels={{
                         title: t('cosmograph.path.title', 'Find a path between two nodes'),
                         description: t('cosmograph.path.description', 'Choose two nodes. Their shortest route through the graph is traced step by step.'),
-                        sourcePlaceholder: t('cosmograph.path.source', 'Source, e.g. Chrysippus'),
-                        targetPlaceholder: t('cosmograph.path.target', 'Target, e.g. Augustine'),
+                        sourcePlaceholder: t('cosmograph.path.source', 'Source, e.g. Chrysippus').replace(/\s*\u2014\s*/g, ', '),
+                        targetPlaceholder: t('cosmograph.path.target', 'Target, e.g. Augustine').replace(/\s*\u2014\s*/g, ', '),
                         searchAriaLabel: t('cosmograph.path.searchAria', 'Search for a node'),
                         searchEmpty: t('cosmograph.searchEmpty', 'No match.'),
                         searchResults: t('cosmograph.searchResults', 'Search results'),

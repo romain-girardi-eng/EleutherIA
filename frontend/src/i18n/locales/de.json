@@ -2944,6 +2944,11 @@
         "reformulation": "Neuformulierung",
         "unknown": "Knoten"
       }
+    },
+    "presentation": {
+      "read": "Die Karte lesen",
+      "size": "Größere Punkte haben mehr Verbindungen. Zoomen Sie hinein, um kleinere Einträge zu sehen.",
+      "reset": "Ansicht zurücksetzen"
     }
   },
   "scholar": {

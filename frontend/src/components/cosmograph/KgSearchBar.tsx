@@ -138,7 +138,7 @@ export default function KgSearchBar({
   const hasQuery = query.trim().length > 0;
   const pending = hasQuery && debouncedQuery !== query;
   const optionId = (i: number) => `${baseId}-opt-${i}`;
-  const activeHit = open ? flat[cursor] : undefined;
+  const activeHit = open && !pending ? flat[cursor] : undefined;
 
   const field =
     size === 'lg'
@@ -184,7 +184,7 @@ export default function KgSearchBar({
           enterKeyHint="go"
           role="combobox"
           aria-expanded={open}
-          aria-controls={listId}
+          aria-controls={open && outcome ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={activeHit ? optionId(cursor) : undefined}
           autoComplete="off"
@@ -203,14 +203,15 @@ export default function KgSearchBar({
             setOpen(true);
           }}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
             if (event.key === 'ArrowDown') {
               event.preventDefault();
               setOpen(true);
-              if (flat.length > 0) setCursor((c) => (c + 1) % flat.length);
+              if (flat.length > 0) setCursor((c) => open ? (c + 1) % flat.length : 0);
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
               setOpen(true);
-              if (flat.length > 0) setCursor((c) => (c - 1 + flat.length) % flat.length);
+              if (flat.length > 0) setCursor((c) => open ? (c - 1 + flat.length) % flat.length : flat.length - 1);
             } else if (event.key === 'Enter') {
               // Typing faster than the debounce must not make Enter a no-op.
               const next = pending && index
@@ -293,6 +294,7 @@ export default function KgSearchBar({
             id={listId}
             role="listbox"
             aria-label={resultsLabel}
+            aria-busy={pending}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
           >
             {!hasQuery && (
@@ -346,7 +348,9 @@ export default function KgSearchBar({
                           onMouseMove={() => {
                             if (!active) setCursor(flatIndex);
                           }}
-                          onClick={() => commit(node)}
+                          onClick={() => {
+                            if (!pending) commit(node);
+                          }}
                           className={[
                             'flex min-h-11 cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2 text-left',
                             active ? 'bg-teal-50 ring-1 ring-inset ring-teal-700/25' : '',

@@ -17,6 +17,8 @@ export interface StableCosmographHandlers {
   onSimulationEnd: NonNullable<CosmographProps['onSimulationEnd']>;
   onZoom: NonNullable<CosmographProps['onZoom']>;
   onPointClick: NonNullable<CosmographProps['onPointClick']>;
+  onPointMouseOver?: (index: number) => void;
+  onPointMouseOut?: () => void;
   onLabelClick: NonNullable<CosmographProps['onLabelClick']>;
   onBackgroundClick: NonNullable<CosmographProps['onBackgroundClick']>;
 }
@@ -77,6 +79,14 @@ export default function StableCosmographCanvas({
     (...args) => handlersRef.current.onPointClick(...args),
     [],
   );
+  const onPointMouseOver = useCallback((index: unknown) => {
+    if (typeof index === 'number' && Number.isInteger(index) && index >= 0) {
+      handlersRef.current.onPointMouseOver?.(index);
+    }
+  }, []);
+  const onPointMouseOut = useCallback(() => {
+    handlersRef.current.onPointMouseOut?.();
+  }, []);
   const onLabelClick = useCallback<StableCosmographHandlers['onLabelClick']>(
     (...args) => handlersRef.current.onLabelClick(...args),
     [],
@@ -89,6 +99,7 @@ export default function StableCosmographCanvas({
   return (
     <Cosmograph
       {...configRef.current.config}
+      {...{ onPointMouseOver, onPointMouseOut }}
       ref={graphRef}
       onMount={onMount}
       onGraphRebuilt={onGraphRebuilt}

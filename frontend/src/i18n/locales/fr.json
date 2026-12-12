@@ -3076,6 +3076,11 @@
         "reformulation": "Reformulation",
         "unknown": "Nœud"
       }
+    },
+    "presentation": {
+      "read": "Lire la carte",
+      "size": "Les points les plus grands ont davantage de liens. Zoomez pour découvrir les plus petits.",
+      "reset": "Réinitialiser la vue"
     }
   },
   "scholar": {
