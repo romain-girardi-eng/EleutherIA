@@ -323,7 +323,9 @@ function compactNode(
     periodLabel: meta.periodLabel,
     degree: meta.degree,
     importance: meta.importance,
-    visualSize: nightSize(meta, colorKey.startsWith('atlas:core:')),
+    visualSize: colorKey.endsWith(':evidence')
+      ? Math.min(6, nightSize(meta, false) * 1.16 + 0.15)
+      : nightSize(meta, colorKey.startsWith('atlas:core:')),
     colorKey,
     constellation,
     constellationStrength: constellationKey === 'core' ? 1.5 : 1.25,
@@ -348,12 +350,12 @@ function colorWithAlpha(color: string, alpha: number): string {
 function hierarchyAlpha(key: string, tier: AtlasZoomTier): number {
   if (key.startsWith('atlas:core:') || key.endsWith(':hub')) return 1;
   if (key.includes(':passage:')) {
-    return tier === 'overview' ? 0.105 : tier === 'mid' ? 0.24 : 0.72;
+    return tier === 'overview' ? 0.17 : tier === 'mid' ? 0.34 : 0.8;
   }
   if (key.endsWith(':connector')) {
-    return tier === 'overview' ? 0.78 : tier === 'mid' ? 0.92 : 1;
+    return tier === 'overview' ? 0.82 : tier === 'mid' ? 0.95 : 1;
   }
-  return tier === 'overview' ? 0.18 : tier === 'mid' ? 0.42 : 0.88;
+  return tier === 'overview' ? 0.26 : tier === 'mid' ? 0.53 : 0.92;
 }
 
 /** Blend semantic hues towards pale blue so thin links remain readable
@@ -362,7 +364,7 @@ function atlasLinkColour(node: AtlasNodeMeta, authored: boolean): string {
   const kind = nightKind(node);
   const passage = kind === 'passage';
   const hub = nightSize(node, false) >= 12;
-  const alpha = authored ? 0.48 : passage ? 0.19 : hub ? 0.39 : 0.28;
+  const alpha = authored ? 0.56 : passage ? 0.25 : hub ? 0.46 : 0.35;
   const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(nightColour(node));
   if (!match) return colorWithAlpha('#9ac9df', alpha);
   const mix = (channel: string, base: number) =>
@@ -460,7 +462,7 @@ async function buildCosmoData(
   const linkColours = new Map(
     meta.map((node) => [node.id, atlasLinkColour(node, authored)] as const),
   );
-  const fallbackLinkColour = colorWithAlpha('#9ac9df', authored ? 0.48 : 0.28);
+  const fallbackLinkColour = colorWithAlpha('#9ac9df', authored ? 0.56 : 0.35);
   const links = edges.map((edge) => ({
     id: edge.id,
     source: edge.source,
@@ -497,7 +499,7 @@ async function buildCosmoData(
           linkColorBy: 'color',
           linkIncludeColumns: ['*'],
           linkDefaultWidth: 1,
-          linkDefaultColor: 'rgba(154, 201, 223, 0.28)',
+          linkDefaultColor: 'rgba(154, 201, 223, 0.35)',
         },
       },
       points,
@@ -1065,11 +1067,17 @@ export default function AtlasWorkspace() {
     ? nodeDetailStates.get(selectedNodeId)
     : undefined;
 
+  // Keep the phone's landmark budget one tier below the desktop budget.
+  // Point and edge detail still follow the actual camera zoom.
+  const landmarkTier: AtlasZoomTier = isMobile
+    ? zoomTier === 'close' ? 'mid' : 'overview'
+    : zoomTier;
+
   useAtlasLabelClearance(
     canvasHostRef,
     graphReady && Boolean(cosmo?.fixedLayout) && tab !== 'explore',
     isMobile,
-    zoomTier,
+    landmarkTier,
   );
 
   // Measure the occupied rail without changing graph coordinates or
@@ -1530,7 +1538,7 @@ export default function AtlasWorkspace() {
         pointDefaultColor: NIGHT_COLOURS.other,
         pointDefaultSize: 1.5,
         pointGreyoutOpacity: pathResult ? 0.045 : 0.075,
-        linkDefaultColor: 'rgba(154,201,223,0.28)',
+        linkDefaultColor: 'rgba(154,201,223,0.35)',
         linkGreyoutOpacity: pathResult ? 0.018 : 0.035,
         linkDefaultWidth: 1,
         ...semanticZoomConfig(tab, zoomTier, isMobile),
@@ -1566,7 +1574,7 @@ export default function AtlasWorkspace() {
           const numeric = typeof value === 'number' ? value : Number(value);
           return Number.isFinite(numeric) ? numeric : 1.5;
         },
-        pointSizeRange: [0.65, 27],
+        pointSizeRange: [0.85, 27],
         // `showTopLabels` is ignored by Cosmograph when the master label gate
         // is false. Keep dynamic sampling off, but render a strictly bounded
         // semantic label budget so the landing Atlas is a map, not unlabeled
@@ -1606,7 +1614,7 @@ export default function AtlasWorkspace() {
         selectPointOnLabelClick: true,
         focusPointOnLabelClick: true,
         resetSelectionOnEmptyCanvasClick: true,
-        linkWidthRange: [0.38, 1.85],
+        linkWidthRange: [0.5, 1.95],
         // Mobile: kill the physics simulation entirely. The continuous
         // force loop was triggering the white-screen crash on pinch
         // (Cosmograph's sampling APIs throw mid-simulation under iOS).
@@ -1662,7 +1670,7 @@ export default function AtlasWorkspace() {
         pointColorByMap: cosmo.colorByTier[zoomTier],
         pointGreyoutOpacity: pathResult ? 0.045 : 0.075,
         linkGreyoutOpacity: pathResult ? 0.018 : 0.035,
-        linkWidthRange: [0.38, 1.85],
+        linkWidthRange: [0.5, 1.95],
       });
     });
     return () => {
@@ -1814,7 +1822,7 @@ export default function AtlasWorkspace() {
               nodes={activeMeta}
               edges={activeEdges}
               indices={activeIndexById}
-              tier={zoomTier}
+              tier={landmarkTier}
               mobile={isMobile}
               selectedId={selectedNodeId ?? null}
               previewId={previewId}

@@ -208,10 +208,13 @@
 
   .atlas-night .atlas-peek {
     box-sizing: border-box;
+    position: absolute;
     bottom: var(--night-dock);
     height: var(--night-peek);
     min-height: 0;
     max-height: none;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
     overflow: hidden;
     border-radius: 16px 16px 0 0;
   }
@@ -227,20 +230,19 @@
 
   .atlas-night .atlas-peek-body {
     box-sizing: border-box;
-    flex: 1 1 0;
     min-height: 0;
-    max-height: 100%;
+    height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 10px 16px 18px;
-    scroll-padding-block: 10px 18px;
+    padding: 10px 16px 24px;
+    scroll-padding-block: 10px 24px;
     scrollbar-color: #52778c transparent;
     -webkit-overflow-scrolling: touch;
   }
 
   .atlas-night .atlas-peek-body ul {
-    padding-bottom: 8px;
+    padding-bottom: 12px;
   }
 
   .atlas-night .atlas-peek-body li:last-child {

@@ -61,6 +61,46 @@ body:has(.graph-visualizer-shell)
   opacity: 0.94;
 }
 
+@media (min-width: 1280px) and (max-width: 1440px) {
+  body:has(.graph-visualizer-shell)
+    :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+    :is(nav, [role="navigation"]) :is(a, button):not([role="menu"] *):not([role="dialog"] *) {
+    padding-inline: clamp(6px, 0.65vw, 9px);
+  }
+
+  body:has(.graph-visualizer-shell)
+    :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+    a[href^="/visualizer"] {
+    flex-shrink: 0;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    gap: 6px;
+    padding-inline: 12px;
+  }
+
+  body:has(.graph-visualizer-shell)
+    :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+    a[href^="/visualizer"] > span {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 767px) {
+  body:has(.graph-visualizer-shell)
+    :is(header, [role="banner"]):not(.graph-visualizer-shell *)
+    a[href="/"] img {
+    width: auto !important;
+    height: 44px !important;
+    max-height: 44px !important;
+    max-width: min(45vw, 156px) !important;
+    object-fit: contain;
+    object-position: left center;
+    opacity: 1;
+  }
+}
+
 /* Workspace navigation. Keep popovers and other modes independent. */
 .graph-visualizer-shell .graph-visualizer-chrome > *:not([role="dialog"]):not([role="menu"]) {
   background: var(--visualizer-navigation) !important;
