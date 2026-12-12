@@ -15,7 +15,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatCompact, formatFull } from '../../lib/formatCompact';
@@ -87,6 +87,8 @@ import {
 import './atlasPresentation.css';
 import './atlasNight.css';
 import './atlasRefinement.css';
+import './atlasClearance.css';
+import { useAtlasLabelClearance } from './useAtlasLabelClearance';
 import {
   atlasLayoutFromPositions,
   cacheAtlasLayout,
@@ -255,6 +257,14 @@ type Tab = AtlasTab;
 const COMPLETE_CONSTELLATION_HIGHLIGHT = 320;
 const COMPLETE_CONSTELLATION_FRAME = 28;
 const WORKBENCH_PANEL_ID = 'atlas-workbench-panel';
+
+function atlasFramePadding(mobile: boolean, tab: Tab): number {
+  return mobile ? 0.16 : tab === 'atlas' ? 0.13 : 0.105;
+}
+
+function atlasNeighbourhoodPadding(mobile: boolean): number {
+  return mobile ? 0.21 : 0.23;
+}
 const TIER_FALLBACK: Readonly<Record<AtlasZoomTier, { name: string; body: string }>> = {
   overview: { name: 'Overview', body: 'Structure first: minor evidence is deliberately quiet.' },
   mid: { name: 'Intermediate', body: 'Intermediate nodes and local labels are now visible.' },
@@ -748,7 +758,9 @@ export default function AtlasWorkspace() {
   const pendingFocusAttemptRef = useRef<string | null>(null);
   const focusIntentRef = useRef(0);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
+  const detailHostRef = useRef<HTMLDivElement | null>(null);
   const redrawLandmarksRef = useRef<(() => void) | null>(null);
+  const restoredSelectionRef = useRef<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [mobileDossier, setMobileDossier] = useState(false);
@@ -835,7 +847,7 @@ export default function AtlasWorkspace() {
   const [simulationRunning, setSimulationRunning] = useState(true);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [legendOpen, setLegendOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(false);
   const [focusedGroup, setFocusedGroup] = useState<AtlasConstellationKey | null>(null);
   const focusedConstellationRef = useRef<AtlasConstellationKey | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
@@ -1053,6 +1065,52 @@ export default function AtlasWorkspace() {
     ? nodeDetailStates.get(selectedNodeId)
     : undefined;
 
+  useAtlasLabelClearance(
+    canvasHostRef,
+    graphReady && Boolean(cosmo?.fixedLayout) && tab !== 'explore',
+    isMobile,
+    zoomTier,
+  );
+
+  // Measure the occupied rail without changing graph coordinates or
+  // re-preparing the renderer. The camera reads the resized canvas.
+  useLayoutEffect(() => {
+    const host = canvasHostRef.current;
+    const slot = detailHostRef.current;
+    if (!host) return;
+    if (isMobile || !selectedRaw || !slot) {
+      host.style.removeProperty('--atlas-detail-width');
+      return;
+    }
+
+    const measure = () => {
+      const panel = slot.lastElementChild;
+      if (!(panel instanceof HTMLElement)) return;
+      const width = panel.offsetWidth;
+      if (width > 0) {
+        host.style.setProperty('--atlas-detail-width', `${width}px`);
+      }
+    };
+
+    measure();
+    const observer = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(measure);
+    const observePanel = () => {
+      observer?.disconnect();
+      if (slot.lastElementChild) observer?.observe(slot.lastElementChild);
+      measure();
+    };
+    observePanel();
+    const children = new MutationObserver(observePanel);
+    children.observe(slot, { childList: true });
+    return () => {
+      children.disconnect();
+      observer?.disconnect();
+      host.style.removeProperty('--atlas-detail-width');
+    };
+  }, [isMobile, selectedRaw, graphReady]);
+
   const focusNodeById = useCallback(
     async (id: string) => {
       cancelHover(false);
@@ -1077,11 +1135,17 @@ export default function AtlasWorkspace() {
         startTransition(() => selectPrimary(id));
         return false;
       }
-      startTransition(() => selectPrimary(id));
+      if (selectedNodeId !== id) {
+        // The selection effect resumes this request after React commits
+        // the dossier and the canvas has its actual available dimensions.
+        lastFocusedNodeRef.current = null;
+        startTransition(() => selectPrimary(id));
+        return true;
+      }
       const targetIndex = activeIndexById.get(id);
       const focusIds = targetIndex === undefined
         ? [id]
-        : neighbourIndices(targetIndex, isMobile ? 8 : 16)
+        : neighbourIndices(targetIndex, isMobile ? 6 : 16)
           .map((index) => activeMeta[index].id);
       const activeIds = new Set(activeMetaById.keys());
 
@@ -1105,19 +1169,28 @@ export default function AtlasWorkspace() {
           graphRef.current.setFocusedPoint(pointIndex);
           if (isMobile) {
             mobileFrameRef.current = { id, indices: clean, graph };
-            // The dossier changes the actual canvas height. Wait for the
-            // committed sheet geometry before asking the renderer to fit.
-            await new Promise<void>((resolve) => {
-              window.requestAnimationFrame(() => {
-                window.requestAnimationFrame(() => resolve());
-              });
-            });
-            if (focusIntentRef.current !== intent || graphRef.current !== graph) return false;
           }
+
+          // Both the desktop rail and the phone sheet resize the WebGL
+          // surface. Let its resize observer settle before fitting.
+          await new Promise<void>((resolve) => {
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => resolve());
+            });
+          });
+          if (focusIntentRef.current !== intent || graphRef.current !== graph) return false;
+
+          // A valid permalink owns the initial camera, including when
+          // the URL also contains a selected node.
+          if (restoredSelectionRef.current === id) {
+            restoredSelectionRef.current = null;
+            return true;
+          }
+
           if (clean.length > 1) {
-            graph.fitViewByIndices(clean, atlasFlight(560), isMobile ? 0.14 : 0.24);
+            graph.fitViewByIndices(clean, atlasFlight(560), atlasNeighbourhoodPadding(isMobile));
           } else {
-            graph.zoomToPoint(pointIndex, atlasFlight(460), 3.4, true);
+            graph.zoomToPoint(pointIndex, atlasFlight(460), isMobile ? 2.6 : 3.4, true);
           }
           return true;
         }
@@ -1133,6 +1206,7 @@ export default function AtlasWorkspace() {
       cancelHover,
       isMobile,
       neighbourIndices,
+      selectedNodeId,
       selectPrimary,
       setConstellationFocus,
       setTab,
@@ -1298,7 +1372,7 @@ export default function AtlasWorkspace() {
         || graphRef.current !== frame.graph
         || mobileFrameRef.current !== frame
       ) return;
-      frame.graph.fitViewByIndices(frame.indices, atlasFlight(360), 0.14);
+      frame.graph.fitViewByIndices(frame.indices, atlasFlight(360), atlasNeighbourhoodPadding(true));
     });
     return () => window.cancelAnimationFrame(handle);
   }, [graphReady, isMobile, mobileDossier, mobileExpanded, selectedNodeId]);
@@ -1317,7 +1391,7 @@ export default function AtlasWorkspace() {
   useEffect(() => {
     if (!graphReady || !graphRef.current) return;
     if (activeMeta.length === 0) return;
-    const padding = isMobile ? 0.065 : tab === 'atlas' ? 0.075 : 0.045;
+    const padding = atlasFramePadding(isMobile, tab);
     const handle = window.setTimeout(() => {
       const restored = cameraRestoredRef.current;
       cameraRestoredRef.current = false;
@@ -1347,12 +1421,13 @@ export default function AtlasWorkspace() {
     if (!camera || !bounds) {
       // Legacy translate or foreign release. The init fit was disabled for
       // the pending restore, so frame the map now instead of flashing it.
-      graphRef.current.fitView(0, 0.08);
+      graphRef.current.fitView(0, atlasFramePadding(isMobile, tab));
       return;
     }
     cameraRestoredRef.current = true;
+    restoredSelectionRef.current = selectedNodeId ?? null;
     const size = canvasSize();
-    if (size) zoomBaselineRef.current = atlasFitZoom(bounds, size, 0.08);
+    if (size) zoomBaselineRef.current = atlasFitZoom(bounds, size, atlasFramePadding(isMobile, tab));
     graphRef.current.setZoomTransformByPointPositions(
       new Float32Array([camera.x, camera.y]),
       0,
@@ -1398,7 +1473,15 @@ export default function AtlasWorkspace() {
       selectPrimary(null);
     }
     mobileFrameRef.current = null;
-    graphRef.current?.fitView(atlasFlight(500), isMobile ? 0.065 : tab === 'atlas' ? 0.075 : 0.045);
+    restoredSelectionRef.current = null;
+    const graph = graphRef.current;
+    const intent = focusIntentRef.current;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (focusIntentRef.current !== intent || graphRef.current !== graph) return;
+        graph?.fitView(atlasFlight(500), atlasFramePadding(isMobile, tab));
+      });
+    });
   }
 
   function toggleSimulation() {
@@ -1467,7 +1550,7 @@ export default function AtlasWorkspace() {
         fitViewOnInit: !(pendingCameraRestoreRef.current && atlasTabPersistsCamera(tab)),
         fitViewDelay: atlasFlight(180),
         fitViewDuration: atlasFlight(460),
-        fitViewPadding: isMobile ? 0.065 : tab === 'atlas' ? 0.075 : 0.045,
+        fitViewPadding: atlasFramePadding(isMobile, tab),
         randomSeed: 'eleutheria-atlas-v3',
         spaceSize: isMobile
           ? tab === 'atlas'
@@ -1498,7 +1581,7 @@ export default function AtlasWorkspace() {
         usePointColorStrategyForClusterLabels: false,
         clusterLabelClassName: () => 'eleutheria-atlas-cluster-label',
         pointLabelBy: 'label',
-        labelPadding: [6, 8, 6, 8],
+        labelPadding: isMobile ? [10, 14, 10, 14] : [8, 12, 8, 12],
         pointLabelClassName: () =>
           [
             'background: transparent',
@@ -1512,10 +1595,11 @@ export default function AtlasWorkspace() {
             'letter-spacing: 0.005em',
             'border-radius: 0',
             'text-shadow: 0 1px 3px #04101c, 0 0 6px #04101c, 0 0 10px #04101c',
-            `max-width: ${isMobile ? 152 : 225}px`,
-            'white-space: nowrap',
-            'overflow: hidden',
-            'text-overflow: ellipsis',
+            `max-width: ${isMobile ? 210 : 360}px`,
+            'white-space: normal',
+            'overflow-wrap: anywhere',
+            'overflow: visible',
+            'text-overflow: clip',
           ].join('; '),
         selectPointOnClick: true,
         focusPointOnClick: true,
@@ -1663,6 +1747,7 @@ export default function AtlasWorkspace() {
             ref={canvasHostRef}
             className="atlas-map-field absolute"
             data-mobile={isMobile}
+            data-tier={zoomTier}
             data-projection={Boolean(tab === 'atlas' && searchProjectionTarget)}
             data-detail={Boolean(selectedRaw && tab !== 'explore')}
             data-expanded={mobileExpanded}
@@ -1742,23 +1827,7 @@ export default function AtlasWorkspace() {
           )}
           </div>
 
-          {!isMobile && (
-            <div
-              className="atlas-sky-key"
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape' || !legendOpen) return;
-                event.preventDefault();
-                setLegendOpen(false);
-                event.currentTarget.querySelector<HTMLButtonElement>('.atlas-legend-toggle')?.focus();
-              }}
-            >
-              <Legend
-                compact
-                expanded={legendOpen}
-                onToggle={() => setLegendOpen((open) => !open)}
-              />
-            </div>
-          )}
+          {/* The desktop legend is docked inside the workbench. */}
 
           {/* === Mobile-only controls (FAB, bottom-sheet) ===
               MobileGraphControls owns the 'atlas/full/path/filter' tab set; the
@@ -2110,6 +2179,24 @@ export default function AtlasWorkspace() {
               )}
             </div>
 
+            {!isMobile && (
+              <div
+                className="atlas-sky-key"
+                onKeyDown={(event) => {
+                  if (event.key !== 'Escape' || !legendOpen) return;
+                  event.preventDefault();
+                  setLegendOpen(false);
+                  event.currentTarget.querySelector<HTMLButtonElement>('.atlas-legend-toggle')?.focus();
+                }}
+              >
+                <Legend
+                  compact
+                  expanded={legendOpen}
+                  onToggle={() => setLegendOpen((open) => !open)}
+                />
+              </div>
+            )}
+
             <footer className="grid grid-cols-3 border-t border-stone-300 bg-[#f7f2e9] text-center font-body">
               <FooterStat label={t('cosmograph.workbench.footer.visible', 'Visible')} value={formatFull(activeMeta.length, locale)} divider />
               <FooterStat label={t('cosmograph.workbench.footer.relations', 'Relations')} value={formatFull(activeEdges.length, locale)} divider />
@@ -2225,6 +2312,7 @@ export default function AtlasWorkspace() {
             />
           )}
           {(!isMobile || (tab !== 'explore' && mobileDossier)) && (
+            <div ref={detailHostRef} className="atlas-detail-host">
             <NodeDetailPanel
               node={selectedRaw}
               onClose={isMobile ? () => setMobileDossier(false) : clearSelection}
@@ -2240,6 +2328,7 @@ export default function AtlasWorkspace() {
                 : undefined}
               releaseId={workspace.releaseId}
             />
+            </div>
           )}
         </CosmographProvider>
         </section>

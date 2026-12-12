@@ -1,0 +1,298 @@
+/* Final geometry for the Atlas. All coordinates remain renderer-owned. */
+.atlas-night .atlas-detail-host {
+  display: contents;
+}
+
+/* The legend shares the workbench's footprint, even when expanded. */
+@media (min-width: 768px) {
+  .atlas-night .atlas-workbench > .atlas-sky-key {
+    position: static;
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    padding: 0;
+    border: 0;
+    pointer-events: auto;
+    background: #102637;
+  }
+
+  .atlas-night .atlas-workbench .atlas-legend-strip {
+    width: 100%;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .atlas-night .atlas-workbench .atlas-legend-toggle,
+  .atlas-night .atlas-workbench .atlas-legend-toggle[aria-expanded="true"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 0;
+    font-size: 0.84rem;
+    color: #e7f2fa;
+  }
+
+  .atlas-night .atlas-workbench .atlas-legend-toggle:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .atlas-night .atlas-workbench .atlas-legend-popover {
+    position: static;
+    width: 100%;
+    max-height: min(32dvh, 20rem);
+    padding: 3px 16px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .atlas-night .atlas-workbench .atlas-compact-palette {
+    gap: 7px 12px;
+  }
+
+  .atlas-night .atlas-workbench .atlas-compact-palette li {
+    font-size: 0.8rem;
+    color: #e0edf5;
+  }
+
+  .atlas-night .atlas-workbench .atlas-compact-palette i {
+    width: 9px;
+    height: 9px;
+    flex-basis: 9px;
+    box-shadow: 0 0 5px currentColor;
+  }
+
+  .atlas-night .atlas-workbench .atlas-compact-scale {
+    padding-top: 10px;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .atlas-night .atlas-workbench .atlas-legend-details > summary {
+    display: list-item;
+    min-height: 40px;
+    padding-block: 10px;
+    font-size: 0.79rem;
+  }
+
+  /* Reserve the real dossier width before Cosmograph fits the selection. */
+  .atlas-night .atlas-map-field[data-mobile="false"][data-detail="true"] {
+    right: var(--atlas-detail-width, 30rem);
+  }
+
+  .atlas-night .atlas-map-field[data-mobile="false"] {
+    --atlas-label-width: min(360px, 42cqw);
+    container-type: inline-size;
+  }
+}
+
+/* On narrow desktops give the map the full space beside the dossier.
+   Keep the workbench available in a bounded horizontal band above it. */
+@media (min-width: 768px) and (max-width: 1159px) {
+  .atlas-night:has(.atlas-map-field[data-mobile="false"][data-detail="true"]) {
+    --atlas-compact-bench: clamp(9rem, 26dvh, 13rem);
+  }
+
+  .atlas-night:has(.atlas-map-field[data-mobile="false"][data-detail="true"])
+    .atlas-workbench {
+    top: var(--atlas-chrome);
+    left: 0;
+    bottom: auto;
+    width: calc(100% - 30rem);
+    height: var(--atlas-compact-bench);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0;
+  }
+
+  .atlas-night:has(.atlas-map-field[data-mobile="false"][data-detail="true"])
+    .atlas-workbench > header {
+    padding: 10px 12px;
+    border-radius: 0;
+  }
+
+  .atlas-night:has(.atlas-map-field[data-mobile="false"][data-detail="true"])
+    .atlas-workbench-content {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .atlas-night .atlas-map-field[data-mobile="false"][data-detail="true"] {
+    top: calc(var(--atlas-chrome) + var(--atlas-compact-bench));
+    left: 0;
+  }
+
+  .atlas-night:has(.atlas-map-field[data-mobile="false"][data-detail="true"])
+    .atlas-instruments {
+    left: 0;
+  }
+}
+
+/* Long titles wrap at word boundaries. The clearance pass measures the
+   resulting boxes and keeps them clear of the field edges. */
+.atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark > button,
+.atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark[data-primary="true"] > button,
+.atlas-night .atlas-map-field :is(
+  .cosmograph-point-label,
+  .cosmograph-hovered-label,
+  .cosmograph-selected-label,
+  .eleutheria-atlas-cluster-label,
+  .css-label--label[class*="cosmographClusterLabel"]
+) {
+  width: max-content;
+  max-width: var(--atlas-label-width) !important;
+  padding: 2px 4px !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  text-wrap: pretty;
+  line-height: 1.32 !important;
+  text-align: center;
+  border-radius: 4px !important;
+  background: rgba(8, 21, 34, 0.74) !important;
+  text-shadow: 0 1px 3px #04101c !important;
+}
+
+.atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark[data-primary="true"] > button {
+  color: #fff1ca !important;
+  -webkit-text-fill-color: #fff1ca !important;
+  font-weight: 650 !important;
+  background: rgba(10, 29, 43, 0.96) !important;
+  box-shadow: 0 0 0 1px rgba(255, 219, 148, 0.27) !important;
+}
+
+.atlas-night .atlas-map-field .atlas-landmark > button[data-clearance-hidden="true"]:not(:focus) {
+  visibility: hidden !important;
+  pointer-events: none;
+}
+
+.atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark > button:focus-visible {
+  outline: 2px solid #a2ece9;
+  outline-offset: 3px;
+  background: #15394b !important;
+}
+
+/* The canvas and the sheet use the same height variables. The dock
+   occupies its own space and never participates in the scrolling list. */
+@media (max-width: 767px) {
+  .atlas-night {
+    --atlas-label-width: min(210px, 58vw);
+    --atlas-label-size: 12px;
+    --night-map-top: calc(7.25rem + env(safe-area-inset-top));
+    --night-dock: calc(4rem + env(safe-area-inset-bottom));
+    --night-peek: min(
+      31dvh,
+      max(7.5rem, calc(100% - var(--night-map-top) - var(--night-dock) - 13rem))
+    );
+    --night-expanded-peek: min(
+      53dvh,
+      max(8rem, calc(100% - var(--night-map-top) - var(--night-dock) - 9rem))
+    );
+  }
+
+  .atlas-night .atlas-map-field[data-mobile="true"][data-detail="true"] {
+    top: var(--night-map-top);
+    bottom: calc(var(--night-dock) + var(--night-peek));
+  }
+
+  .atlas-night .atlas-map-field[data-mobile="true"][data-detail="true"][data-expanded="true"] {
+    bottom: calc(var(--night-dock) + var(--night-expanded-peek));
+  }
+
+  .atlas-night .atlas-peek {
+    box-sizing: border-box;
+    bottom: var(--night-dock);
+    height: var(--night-peek);
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .atlas-night .atlas-peek[data-expanded="true"] {
+    height: var(--night-expanded-peek);
+  }
+
+  .atlas-night .atlas-peek-heading {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+  }
+
+  .atlas-night .atlas-peek-body {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 16px 18px;
+    scroll-padding-block: 10px 18px;
+    scrollbar-color: #52778c transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .atlas-night .atlas-peek-body ul {
+    padding-bottom: 8px;
+  }
+
+  .atlas-night .atlas-peek-body li:last-child {
+    border-bottom: 0;
+  }
+
+  .atlas-night .atlas-peek-body li button {
+    min-height: 52px;
+    scroll-margin-block: 8px;
+  }
+
+  .atlas-night .atlas-peek[data-expanded="false"] .atlas-peek-description {
+    -webkit-line-clamp: 2;
+  }
+
+  .atlas-night .atlas-mobile-dock {
+    box-sizing: border-box;
+    height: var(--night-dock);
+    padding-top: 9px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark > button {
+    padding: 2px 3px !important;
+    background: rgba(8, 21, 34, 0.88) !important;
+  }
+
+  .atlas-night .atlas-focus-lines path {
+    stroke-width: 1.05;
+    stroke-opacity: 0.68;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 550px) {
+  .atlas-night {
+    --night-peek: 25dvh;
+    --night-expanded-peek: 39dvh;
+  }
+
+  .atlas-night .atlas-peek-heading {
+    padding-block: 3px;
+  }
+}
+
+@media (forced-colors: active) {
+  .atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark > button,
+  .atlas-night .atlas-map-field .atlas-landmarks .atlas-landmark[data-primary="true"] > button {
+    color: CanvasText !important;
+    -webkit-text-fill-color: CanvasText !important;
+    background: Canvas !important;
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}
