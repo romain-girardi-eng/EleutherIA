@@ -2955,6 +2955,14 @@
       "read": "Come leggere la mappa",
       "size": "I punti più grandi hanno più collegamenti. Ingrandisci la mappa per vedere le voci più piccole.",
       "reset": "Ripristina vista"
+    },
+    "night": {
+      "intro": "Scegli una domanda o usa la ricerca. Seleziona una stella per scoprirne i collegamenti.",
+      "expand": "Espandi i dettagli",
+      "collapse": "Mostra una porzione più ampia della mappa",
+      "read": "Leggi la scheda completa",
+      "connections": "Collegamenti",
+      "more": "Mostra altri collegamenti"
     }
   },
   "scholar": {

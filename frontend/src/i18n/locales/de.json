@@ -2949,6 +2949,14 @@
       "read": "Die Karte lesen",
       "size": "Größere Punkte haben mehr Verbindungen. Zoomen Sie hinein, um kleinere Einträge zu sehen.",
       "reset": "Ansicht zurücksetzen"
+    },
+    "night": {
+      "intro": "Wählen Sie eine Frage oder nutzen Sie die Suche. Wählen Sie einen Stern aus, um seine Verbindungen zu sehen.",
+      "expand": "Details einblenden",
+      "collapse": "Mehr von der Karte zeigen",
+      "read": "Vollständigen Eintrag lesen",
+      "connections": "Verbindungen",
+      "more": "Weitere Verbindungen anzeigen"
     }
   },
   "scholar": {

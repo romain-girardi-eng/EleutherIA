@@ -3078,6 +3078,14 @@
       "read": "Reading the map",
       "size": "Larger dots have more connections. Zoom in to reveal smaller entries.",
       "reset": "Reset view"
+    },
+    "night": {
+      "intro": "Choose a question or search above. Select a star to see what connects to it.",
+      "expand": "Expand details",
+      "collapse": "Show more of the map",
+      "read": "Read full entry",
+      "connections": "Connections",
+      "more": "See more connections"
     }
   },
   "scholar": {

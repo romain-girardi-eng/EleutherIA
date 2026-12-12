@@ -3081,6 +3081,14 @@
       "read": "Lire la carte",
       "size": "Les points les plus grands ont davantage de liens. Zoomez pour découvrir les plus petits.",
       "reset": "Réinitialiser la vue"
+    },
+    "night": {
+      "intro": "Choisissez une question ou lancez une recherche. Sélectionnez une étoile pour découvrir ses liens.",
+      "expand": "Développer la fiche",
+      "collapse": "Agrandir la carte",
+      "read": "Lire la fiche complète",
+      "connections": "Relations",
+      "more": "Voir plus de relations"
     }
   },
   "scholar": {

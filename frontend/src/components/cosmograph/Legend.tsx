@@ -3,10 +3,15 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ATLAS_THEME } from './atlasTheme';
 import { edgeWidth } from './AtlasHelpers';
+import { NIGHT_COLOURS } from '../workspace/atlasNight';
 
 interface LegendProps {
   /** Legacy label bag; the legend now resolves its own strings. */
   labels?: Partial<Record<string, string>>;
+  compact?: boolean;
+  expanded?: boolean;
+  onToggle?: () => void;
+  night?: boolean;
 }
 
 const STORAGE_KEY = 'eleutheria.atlas.legend.layoutOpen';
@@ -76,7 +81,7 @@ function SizeGlyph() {
   );
 }
 
-export default function Legend(_props: LegendProps) {
+export default function Legend({ compact, expanded, onToggle, night }: LegendProps) {
   const { t } = useTranslation();
   const [layoutOpen, setLayoutOpen] = useState(readStored);
   const layoutId = useId();
@@ -93,11 +98,54 @@ export default function Legend(_props: LegendProps) {
     { key: 'other', color: NODES.fallback, label: t('cosmograph.legend.kinds.other', 'Publications & other') },
   ];
 
+  const palette = colours.map((entry) => ({
+    ...entry,
+    color: compact || night
+      ? NIGHT_COLOURS[entry.key as keyof typeof NIGHT_COLOURS]
+      : entry.color,
+  }));
+
   const links: ReadonlyArray<{ key: string; width: number; opacity: number; label: string }> = [
     { key: 'structural', width: edgeWidth('authored_by'), opacity: 0.8, label: t('cosmograph.legend.structural', 'Authorship, membership, part of') },
     { key: 'doctrinal', width: edgeWidth('interprets'), opacity: 0.6, label: t('cosmograph.legend.doctrinal', 'Interprets, critiques, discusses') },
     { key: 'citation', width: edgeWidth('cites'), opacity: 0.45, label: t('cosmograph.legend.citation', 'Cites, translates, evidences') },
   ];
+
+  if (compact) {
+    return (
+      <aside
+        className="atlas-legend-strip"
+        aria-label={t('cosmograph.legend.title', 'Legend')}
+      >
+        <button
+          type="button"
+          className="atlas-legend-toggle"
+          aria-expanded={Boolean(expanded)}
+          aria-controls={expanded ? 'atlas-inline-legend' : undefined}
+          aria-label={expanded
+            ? t('cosmograph.legend.hide', 'Hide legend')
+            : t('cosmograph.legend.show', 'Show legend')}
+          onClick={onToggle}
+        >
+          {t('cosmograph.legend.title', 'Legend')}
+          <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+        </button>
+        <ul aria-label={t('cosmograph.legend.types', 'Colour = kind of node')}>
+          {palette.map((entry) => (
+            <li key={entry.key}>
+              <i aria-hidden="true" style={{ color: entry.color }} />
+              <span>{entry.label}</span>
+            </li>
+          ))}
+        </ul>
+        {expanded && (
+          <div id="atlas-inline-legend" className="atlas-legend-popover">
+            <Legend night />
+          </div>
+        )}
+      </aside>
+    );
+  }
 
   return (
     <aside
@@ -109,7 +157,7 @@ export default function Legend(_props: LegendProps) {
       </h2>
 
       <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5" aria-label={t('cosmograph.legend.types', 'Colour = kind of node')}>
-        {colours.map((entry) => (
+        {palette.map((entry) => (
           <li key={entry.key} className={['flex min-w-0 items-center gap-2', entry.key === 'other' ? 'col-span-2' : ''].join(' ')}>
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-stone-900/10" style={{ backgroundColor: entry.color }} />
             <span className="min-w-0 break-words leading-5" title={entry.label}>{entry.label}</span>

@@ -20,6 +20,7 @@ interface MobileGraphControlsProps {
   readonly onPickNode: (node: AtlasNodeMeta) => void;
   readonly onOpenPathFinder: () => void;
   readonly onFitView?: () => void;
+  readonly compact?: boolean;
   /** Used only when the path service omits edge relations. */
   readonly edges?: ReadonlyArray<AtlasEdgeMeta>;
   /** Lets the host highlight the computed path on the canvas. */
@@ -38,6 +39,7 @@ export default function MobileGraphControls({
   onPickNode,
   onOpenPathFinder,
   onFitView,
+  compact = false,
   edges = EMPTY_EDGES,
   onPathComputed,
 }: MobileGraphControlsProps) {
@@ -115,7 +117,10 @@ export default function MobileGraphControls({
     <>
       {/* Bottom dock: search and tools stay within thumb reach and never
           collide with the top-right Explore/Map toggle. */}
-      <div className="atlas-mobile-dock pointer-events-none absolute inset-x-0 bottom-0 z-30 px-[max(0.75rem,env(safe-area-inset-left))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+      <div
+        data-compact={compact}
+        className="atlas-mobile-dock pointer-events-none absolute inset-x-0 bottom-0 z-30 px-[max(0.75rem,env(safe-area-inset-left))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
+      >
         <div className="pointer-events-auto flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <KgSearchBar
@@ -253,8 +258,8 @@ export default function MobileGraphControls({
                     <span aria-hidden="true">{legendOpen ? '−' : '+'}</span>
                   </button>
                   {legendOpen && (
-                    <div id={legendId}>
-                      <Legend />
+                    <div id={legendId} className="atlas-mobile-night-key">
+                      <Legend night />
                     </div>
                   )}
                 </div>

@@ -55,7 +55,9 @@ import PathFinder, { type PathResult } from '../cosmograph/PathFinder';
 import EgoExplore from '../cosmograph/EgoExplore';
 import { useResponsive } from '../../hooks/useResponsive';
 import { shouldShowKnowledgeGraphLoader } from '../cosmograph/graphRuntime';
-import { ATLAS_THEME } from '../cosmograph/atlasTheme';
+import { NIGHT_COLOURS, nightColour, nightKind, nightSize } from './atlasNight';
+import AtlasLandmarks from './AtlasLandmarks';
+import AtlasMobilePeek from './AtlasMobilePeek';
 import { useGraphWorkspace } from '../../context/GraphWorkspaceContext';
 import {
   inspectAtlasGraphicsCapability,
@@ -81,10 +83,9 @@ import StableCosmographCanvas from './StableCosmographCanvas';
 import {
   atlasFlight,
   atlasLabelSettings,
-  atlasNodeColour,
-  atlasVisualSize,
 } from './atlasPresentation';
 import './atlasPresentation.css';
+import './atlasNight.css';
 import {
   atlasLayoutFromPositions,
   cacheAtlasLayout,
@@ -311,7 +312,7 @@ function compactNode(
     periodLabel: meta.periodLabel,
     degree: meta.degree,
     importance: meta.importance,
-    visualSize: atlasVisualSize(meta, colorKey.startsWith('atlas:core:')),
+    visualSize: nightSize(meta, colorKey.startsWith('atlas:core:')),
     colorKey,
     constellation,
     constellationStrength: constellationKey === 'core' ? 1.5 : 1.25,
@@ -322,9 +323,9 @@ function compactNode(
 }
 
 function colorKeyFor(meta: AtlasNodeMeta): string {
-  const size = atlasVisualSize(meta, false);
-  const hierarchy = size >= 15 ? 'hub' : size >= 8 ? 'connector' : 'evidence';
-  return `${meta.layer}:${meta.typeKey}:${hierarchy}`;
+  const size = nightSize(meta, false);
+  const hierarchy = size >= 12 ? 'hub' : size >= 6 ? 'connector' : 'evidence';
+  return `${meta.layer}:${nightKind(meta)}:${hierarchy}`;
 }
 
 function colorWithAlpha(color: string, alpha: number): string {
@@ -335,13 +336,13 @@ function colorWithAlpha(color: string, alpha: number): string {
 
 function hierarchyAlpha(key: string, tier: AtlasZoomTier): number {
   if (key.startsWith('atlas:core:') || key.endsWith(':hub')) return 1;
-  if (key.endsWith(':connector')) {
-    return tier === 'overview' ? 0.66 : tier === 'mid' ? 0.86 : 1;
-  }
   if (key.includes(':passage:')) {
-    return tier === 'overview' ? 0.045 : tier === 'mid' ? 0.24 : 0.82;
+    return tier === 'overview' ? 0.032 : tier === 'mid' ? 0.15 : 0.68;
   }
-  return tier === 'overview' ? 0.16 : tier === 'mid' ? 0.46 : 0.94;
+  if (key.endsWith(':connector')) {
+    return tier === 'overview' ? 0.73 : tier === 'mid' ? 0.9 : 1;
+  }
+  return tier === 'overview' ? 0.095 : tier === 'mid' ? 0.36 : 0.86;
 }
 
 function buildAtlasConstellationLayout(
@@ -400,13 +401,13 @@ async function buildCosmoData(
   };
   meta.forEach((node) => {
     const isCore = authored && atlasConstellationKey(node) === 'core';
-    const key = isCore ? `atlas:core:${node.typeKey}` : colorKeyFor(node);
-    const color = atlasNodeColour(node);
+    const key = isCore ? `atlas:core:${nightKind(node)}` : colorKeyFor(node);
+    const color = nightColour(node);
     (['overview', 'mid', 'close'] as const).forEach((tier) => {
       const alpha = hierarchyAlpha(key, tier);
       colorByTier[tier][key] = colorWithAlpha(
         color,
-        authored ? Math.max(0.7, alpha) : alpha,
+        authored ? Math.max(0.62, alpha) : alpha,
       );
     });
   });
@@ -419,7 +420,7 @@ async function buildCosmoData(
   const points = meta.map((node) => {
     const constellationKey = atlasConstellationKey(node);
     const colorKey = authored && constellationKey === 'core'
-      ? `atlas:core:${node.typeKey}`
+      ? `atlas:core:${nightKind(node)}`
       : colorKeyFor(node);
     return compactNode(
       node,
@@ -435,7 +436,7 @@ async function buildCosmoData(
     target: edge.target,
     relation: edge.relation,
     width: edge.width,
-    color: colorWithAlpha(edge.color, authored ? 0.32 : 0.16),
+    color: colorWithAlpha('#91b9d8', authored ? 0.34 : 0.115),
   }));
 
   const prepared = await enqueueCosmographPreparation(() =>
@@ -455,8 +456,8 @@ async function buildCosmoData(
           pointSizeBy: 'visualSize',
           pointColorBy: 'colorKey',
           pointIncludeColumns: ['*'],
-          pointDefaultColor: '#7dd3fc',
-          pointDefaultSize: 2,
+          pointDefaultColor: NIGHT_COLOURS.other,
+          pointDefaultSize: 1.5,
         },
         links: {
           linkSourceBy: 'source',
@@ -465,7 +466,7 @@ async function buildCosmoData(
           linkColorBy: 'color',
           linkIncludeColumns: ['*'],
           linkDefaultWidth: 1,
-          linkDefaultColor: 'rgba(148, 163, 184, 0.28)',
+          linkDefaultColor: 'rgba(145, 185, 216, 0.14)',
         },
       },
       points,
@@ -623,7 +624,7 @@ export default function AtlasWorkspace() {
   // it back. We track only the user's *explicit* choice; the actual `tab`
   // value falls back to a viewport-aware default on every render.
   const [userTab, setUserTab] = useState<Tab | null>(null);
-  const tab: Tab = userTab ?? defaultAtlasTab(isMobile);
+  const tab: Tab = userTab ?? (isMobile && selectedNodeId ? 'atlas' : defaultAtlasTab(isMobile));
   const sliceKind = atlasSliceKind(tab);
   const setTab = useCallback((next: Tab | ((current: Tab) => Tab)) => {
     setUserTab((prev) => {
@@ -726,6 +727,15 @@ export default function AtlasWorkspace() {
   const pendingFocusAttemptRef = useRef<string | null>(null);
   const focusIntentRef = useRef(0);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
+  const redrawLandmarksRef = useRef<(() => void) | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [mobileDossier, setMobileDossier] = useState(false);
+
+  useEffect(() => {
+    setMobileExpanded(false);
+    setMobileDossier(false);
+  }, [selectedNodeId, tab]);
   // A permalink camera belongs to the first complete-graph frame only; any
   // later slice has already been framed by the visitor or the auto-fit.
   const pendingCameraRestoreRef = useRef(workspace.cameraByMode.atlas);
@@ -740,6 +750,7 @@ export default function AtlasWorkspace() {
     return [host.clientWidth, host.clientHeight];
   }, []);
   const handleSemanticZoom = useCallback((...args: unknown[]) => {
+    redrawLandmarksRef.current?.();
     let next = NaN;
     for (const arg of args) {
       if (typeof arg === 'number' && Number.isFinite(arg)) { next = arg; break; }
@@ -765,21 +776,7 @@ export default function AtlasWorkspace() {
       if (zoomTierRef.current !== tier) {
         zoomTierRef.current = tier;
         setZoomTier(tier);
-        const graph = graphRef.current;
-        const intent = ++lodConfigIntentRef.current;
-        // Cosmograph's setConfig replaces rather than merges its public
-        // config. Preserve the committed point/link tables and patch only the
-        // cheap visual values, otherwise a zoom-tier change empties/rebuilds
-        // the renderer and loses the camera.
-        void graph?.getConfig().then((current) => {
-          if (graphRef.current !== graph || lodConfigIntentRef.current !== intent) return;
-          graph.setConfig({
-            ...current,
-            ...semanticZoomConfig(tab, tier, isMobile),
-            pointColorByMap: cosmo?.colorByTier[tier] ?? current.pointColorByMap,
-            ...atlasLabelSettings(tab, tier, isMobile, Boolean(selectedNodeId)),
-          });
-        });
+        // The presentation effect applies the tier once, preserving the camera.
       }
       if (!atlasTabPersistsCamera(tab)) {
         if (persistedCameraRef.current) setCamera('atlas', null);
@@ -791,7 +788,7 @@ export default function AtlasWorkspace() {
         : undefined;
       if (centre) setCamera('atlas', { x: centre[0], y: centre[1], zoom: next });
     }, 180);
-  }, [canvasSize, cosmo, isMobile, selectedNodeId, setCamera, tab]);
+  }, [canvasSize, setCamera, tab]);
 
   useEffect(() => {
     zoomBaselineRef.current = null;
@@ -825,8 +822,9 @@ export default function AtlasWorkspace() {
       hoverTimerRef.current = null;
     }
     hoverIndexRef.current = null;
-    if (restore && previewActiveRef.current) {
-      graphRef.current?.unselectAllPoints();
+    if (previewActiveRef.current) {
+      if (restore) graphRef.current?.unselectAllPoints();
+      setPreviewId(null);
     }
     previewActiveRef.current = false;
   }, []);
@@ -843,11 +841,12 @@ export default function AtlasWorkspace() {
     hoverTimerRef.current = window.setTimeout(() => {
       hoverTimerRef.current = null;
       if (hoverIndexRef.current !== index || !graphRef.current) return;
-      const indices = neighbourIndices(index, 20);
+      const indices = neighbourIndices(index, 18);
       if (!indices.length) return;
       previewActiveRef.current = true;
+      setPreviewId(activeMeta[index].id);
       graphRef.current.selectPoints(indices, false);
-    }, 110);
+    }, 85);
   }, [activeMeta, cancelHover, graphReady, isMobile, neighbourIndices, pathResult, selectedNodeId]);
 
   useEffect(() => {
@@ -1254,7 +1253,7 @@ export default function AtlasWorkspace() {
   useEffect(() => {
     if (!graphReady || !graphRef.current) return;
     if (activeMeta.length === 0) return;
-    const padding = isMobile ? 0.24 : tab === 'atlas' ? 0.16 : 0.08;
+    const padding = isMobile ? 0.1 : tab === 'atlas' ? 0.075 : 0.045;
     const handle = window.setTimeout(() => {
       const restored = cameraRestoredRef.current;
       cameraRestoredRef.current = false;
@@ -1334,7 +1333,7 @@ export default function AtlasWorkspace() {
       graphRef.current?.setFocusedPoint(undefined);
       selectPrimary(null);
     }
-    graphRef.current?.fitView(atlasFlight(500), isMobile ? 0.18 : tab === 'atlas' ? 0.14 : 0.1);
+    graphRef.current?.fitView(atlasFlight(500), isMobile ? 0.1 : tab === 'atlas' ? 0.075 : 0.045);
   }
 
   function toggleSimulation() {
@@ -1376,19 +1375,19 @@ export default function AtlasWorkspace() {
         points: cosmo.points,
         links: cosmo.links,
         customLabels: [],
-        backgroundColor: '#f8f6ef',
+        backgroundColor: '#081522',
         renderHoveredPointRing: true,
-        hoveredPointRingColor: '#0f766e',
-        focusedPointRingColor: '#9a451c',
-        pointDefaultColor: ATLAS_THEME.nodes.concept,
-        pointDefaultSize: 2.4,
-        pointGreyoutOpacity: pathResult ? 0.09 : 0.13,
-        linkDefaultColor: 'rgba(60,86,83,0.15)',
-        linkGreyoutOpacity: pathResult ? 0.025 : 0.035,
-        linkDefaultWidth: 1,
+        hoveredPointRingColor: '#9af7ff',
+        focusedPointRingColor: '#fff0bd',
+        pointDefaultColor: NIGHT_COLOURS.other,
+        pointDefaultSize: 1.5,
+        pointGreyoutOpacity: pathResult ? 0.045 : 0.075,
+        linkDefaultColor: 'rgba(145,185,216,0.14)',
+        linkGreyoutOpacity: pathResult ? 0.012 : 0.018,
+        linkDefaultWidth: 0.8,
         ...semanticZoomConfig(tab, zoomTier, isMobile),
-        hoveredLinkColor: '#115e59',
-        hoveredLinkWidthIncrease: 2,
+        hoveredLinkColor: '#b6f4ff',
+        hoveredLinkWidthIncrease: 2.5,
         // Semantic zoom: edges fade with distance more aggressively at low
         // zoom (overview) and progressively reveal as the user zooms in.
         // The data array is untouched — only this range changes.
@@ -1403,7 +1402,7 @@ export default function AtlasWorkspace() {
         fitViewOnInit: !(pendingCameraRestoreRef.current && atlasTabPersistsCamera(tab)),
         fitViewDelay: atlasFlight(180),
         fitViewDuration: atlasFlight(460),
-        fitViewPadding: isMobile ? 0.18 : tab === 'atlas' ? 0.16 : 0.1,
+        fitViewPadding: isMobile ? 0.1 : tab === 'atlas' ? 0.075 : 0.045,
         randomSeed: 'eleutheria-atlas-v3',
         spaceSize: isMobile
           ? tab === 'atlas'
@@ -1417,41 +1416,48 @@ export default function AtlasWorkspace() {
         pointSizeBy: 'visualSize',
         pointSizeByFn: (value: unknown) => {
           const numeric = typeof value === 'number' ? value : Number(value);
-          return Number.isFinite(numeric) ? numeric : 2.4;
+          return Number.isFinite(numeric) ? numeric : 1.5;
         },
-        pointSizeRange: [2.4, 38],
+        pointSizeRange: [0.65, 27],
         // `showTopLabels` is ignored by Cosmograph when the master label gate
         // is false. Keep dynamic sampling off, but render a strictly bounded
         // semantic label budget so the landing Atlas is a map, not unlabeled
         // decorative particles.
         ...atlasLabelSettings(tab, zoomTier, isMobile, Boolean(selectedNodeId)),
+        ...(cosmo.fixedLayout ? {
+          showLabels: false,
+          showTopLabels: false,
+          showClusterLabels: false,
+        } : {}),
         scaleClusterLabels: false,
         usePointColorStrategyForClusterLabels: false,
         clusterLabelClassName: () => 'eleutheria-atlas-cluster-label',
         pointLabelBy: 'label',
-        labelPadding: [6, 4, 6, 4],
+        labelPadding: [10, 8, 10, 8],
         pointLabelClassName: () =>
           [
-            'background: rgba(255,254,249,0.97)',
-            'border: 1px solid rgba(54,80,74,0.17)',
-            'color: #203b36',
+            'background: rgba(8,21,34,0.78)',
+            'border: 0',
+            'color: #f4f8ff',
             'font-family: "DM Sans", system-ui, sans-serif',
+            `font-size: ${isMobile ? 13 : 15}px`,
             'font-weight: 600',
-            'line-height: 1.35',
+            'line-height: 1.3',
             'letter-spacing: 0',
-            'border-radius: 5px',
-            'box-shadow: 0 2px 5px rgba(30,58,50,0.07)',
-            `max-width: ${isMobile ? 174 : 256}px`,
-            'white-space: nowrap',
-            'overflow: hidden',
-            'text-overflow: ellipsis',
+            'border-radius: 3px',
+            'text-shadow: 0 1px 5px #081522',
+            `max-width: ${isMobile ? 165 : 245}px`,
+            'white-space: normal',
+            'overflow-wrap: anywhere',
+            'overflow: visible',
+            'text-overflow: clip',
           ].join('; '),
         selectPointOnClick: true,
         focusPointOnClick: true,
         selectPointOnLabelClick: true,
         focusPointOnLabelClick: true,
         resetSelectionOnEmptyCanvasClick: true,
-        linkWidthRange: [0.14, 1.85],
+        linkWidthRange: [0.18, 1.6],
         // Mobile: kill the physics simulation entirely. The continuous
         // force loop was triggering the white-screen crash on pinch
         // (Cosmograph's sampling APIs throw mid-simulation under iOS).
@@ -1499,9 +1505,14 @@ export default function AtlasWorkspace() {
         ...current,
         ...semanticZoomConfig(tab, zoomTier, isMobile),
         ...atlasLabelSettings(tab, zoomTier, isMobile, Boolean(selectedNodeId || focusedGroup || pathResult)),
+        ...(cosmo.fixedLayout ? {
+          showLabels: false,
+          showTopLabels: false,
+          showClusterLabels: false,
+        } : {}),
         pointColorByMap: cosmo.colorByTier[zoomTier],
-        pointGreyoutOpacity: pathResult ? 0.09 : 0.13,
-        linkGreyoutOpacity: pathResult ? 0.025 : 0.035,
+        pointGreyoutOpacity: pathResult ? 0.045 : 0.075,
+        linkGreyoutOpacity: pathResult ? 0.012 : 0.018,
       });
     });
     return () => {
@@ -1543,7 +1554,7 @@ export default function AtlasWorkspace() {
   }, [pathResult, setEvidenceThread]);
 
   return (
-    <div className="atlas-presentation absolute inset-0 overflow-hidden bg-[#f7f2e9]">
+    <div className="atlas-presentation atlas-night absolute inset-0 overflow-hidden bg-[#081522]">
 
       {/* Light-dominant parchment field. The fine atlas grid provides spatial
           orientation without competing with evidence paths or labels. */}
@@ -1588,6 +1599,8 @@ export default function AtlasWorkspace() {
             data-mobile={isMobile}
             data-projection={Boolean(tab === 'atlas' && searchProjectionTarget)}
             data-detail={Boolean(selectedRaw && tab !== 'explore')}
+            data-expanded={mobileExpanded}
+            data-focused={Boolean(selectedNodeId || previewId || focusedGroup || pathResult)}
             onPointerLeave={() => cancelHover()}
             onPointerDown={() => cancelHover()}
             onWheel={() => cancelHover()}
@@ -1643,7 +1656,35 @@ export default function AtlasWorkspace() {
             }}
           />
           </CosmographErrorBoundary>
+          {graphReady && cosmo.fixedLayout && tab !== 'explore' && (
+            <AtlasLandmarks
+              graphRef={graphRef}
+              redrawRef={redrawLandmarksRef}
+              nodes={activeMeta}
+              edges={activeEdges}
+              indices={activeIndexById}
+              tier={zoomTier}
+              mobile={isMobile}
+              selectedId={selectedNodeId ?? null}
+              previewId={previewId}
+              constellation={focusedGroup}
+              pathIds={pathResult?.ids}
+              onPick={(id) => void focusNodeById(id)}
+              onPreview={previewNode}
+              onLeave={cancelHover}
+            />
+          )}
           </div>
+
+          {!isMobile && (
+            <div className="atlas-sky-key">
+              <Legend
+                compact
+                expanded={legendOpen}
+                onToggle={() => setLegendOpen((open) => !open)}
+              />
+            </div>
+          )}
 
           {/* === Mobile-only controls (FAB, bottom-sheet) ===
               MobileGraphControls owns the 'atlas/full/path/filter' tab set; the
@@ -1655,6 +1696,7 @@ export default function AtlasWorkspace() {
             <MobileGraphControls
               nodes={allMeta}
               activeTab={tab}
+              compact={Boolean(selectedRaw)}
               onFitView={fitView}
               onTabChange={(next) => {
                 if (next === 'full' && searchProjectionTargetId) {
@@ -1787,7 +1829,16 @@ export default function AtlasWorkspace() {
                 rawById={rawById}
                 relationships={relationships}
                 initialNodeId={selectedNodeId ?? undefined}
-                onPickNode={(id) => selectPrimary(id)}
+                onPickNode={(id) => {
+                  selectPrimary(id);
+                  if (id) {
+                    setSearchProjectionTargetId(id);
+                    pendingFocusIdRef.current = id;
+                    pendingFocusAttemptRef.current = null;
+                    lastFocusedNodeRef.current = null;
+                    setTab('atlas');
+                  }
+                }}
               />
             </div>
           )}
@@ -1860,38 +1911,6 @@ export default function AtlasWorkspace() {
               aria-labelledby={`${WORKBENCH_PANEL_ID}-tab-${tab === 'explore' ? 'atlas' : tab}`}
               className="atlas-workbench-content min-h-0 flex-1 overflow-y-auto px-4 py-4 font-body"
             >
-              <div className="atlas-reading-key">
-                <div className="atlas-key-heading">
-                  <strong>{t('cosmograph.presentation.read', { defaultValue: 'Reading the map' })}</strong>
-                  <button
-                    type="button"
-                    aria-expanded={legendOpen}
-                    aria-controls={legendOpen ? 'atlas-inline-legend' : undefined}
-                    onClick={() => setLegendOpen((open) => !open)}
-                  >
-                    {legendOpen
-                      ? t('cosmograph.legend.hide', 'Hide legend')
-                      : t('cosmograph.legend.show', 'Show legend')}
-                  </button>
-                </div>
-                {!legendOpen && (
-                  <>
-                    <ul className="atlas-key-colours">
-                      <li><i style={{ backgroundColor: ATLAS_THEME.nodes.person }} />{t('cosmograph.legend.kinds.person', 'Ancient figures')}</li>
-                      <li><i style={{ backgroundColor: ATLAS_THEME.nodes.work }} />{t('cosmograph.legend.kinds.work', 'Works')}</li>
-                      <li><i style={{ backgroundColor: ATLAS_THEME.nodes.concept }} />{t('cosmograph.legend.kinds.concept', 'Concepts')}</li>
-                      <li><i style={{ backgroundColor: ATLAS_THEME.nodes.argument }} />{t('cosmograph.legend.kinds.argument', 'Arguments')}</li>
-                    </ul>
-                    <p>{t('cosmograph.presentation.size', { defaultValue: 'Larger dots have more connections. Zoom in to reveal smaller entries.' })}</p>
-                  </>
-                )}
-                {legendOpen && (
-                  <div id="atlas-inline-legend">
-                    <Legend />
-                  </div>
-                )}
-              </div>
-
               {tab === 'atlas' && searchProjectionTarget && searchProjection ? (
                 <section aria-live="polite">
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-orange-800">{t('cosmograph.atlas.searchProjection.eyebrow', 'Local evidence field')}</p>
@@ -1917,7 +1936,7 @@ export default function AtlasWorkspace() {
                   onPick={focusConstellation}
                 />
               ) : tab === 'full' ? (
-                <div className="grid gap-6">
+                <div className="atlas-full-intro grid gap-6">
                   <section>
                     <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-stone-500">{t('cosmograph.workbench.full.eyebrow', 'Complete release')}</p>
                     <h2 className="mt-2 font-display text-2xl leading-tight text-stone-950">
@@ -1927,8 +1946,21 @@ export default function AtlasWorkspace() {
                       })}
                     </h2>
                     <p className="mt-2 font-reader text-[0.95rem] leading-6 text-stone-600">
-                      {t('cosmograph.workbench.full.body', 'At overview only structural hubs and major labels lead. Zoom to reveal minor loci; click any node to frame it with its neighbours.')}
+                      {t('cosmograph.night.intro', {
+                        defaultValue: 'Choose a question or search above. Select a star to see what connects to it.',
+                      })}
                     </p>
+                    <details className="atlas-reading-note">
+                      <summary>
+                        {t('cosmograph.presentation.read', { defaultValue: 'Reading the map' })}
+                      </summary>
+                      <p>
+                        {t('cosmograph.workbench.full.body', 'At overview only structural hubs and major labels lead. Zoom to reveal minor loci; click any node to frame it with its neighbours.')}
+                      </p>
+                      <p>
+                        {t('cosmograph.presentation.size', { defaultValue: 'Larger dots have more connections. Zoom in to reveal smaller entries.' })}
+                      </p>
+                    </details>
                   </section>
                   <ConstellationEntryList
                     navRef={entryNavigationRef}
@@ -2042,10 +2074,7 @@ export default function AtlasWorkspace() {
                   ? t('cosmograph.legend.hide', 'Hide legend')
                   : t('cosmograph.legend.show', 'Show legend')}
                 icon={<MapIcon className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => {
-                  setLegendOpen((open) => !open);
-                  document.getElementById(WORKBENCH_PANEL_ID)?.scrollTo?.({ top: 0, behavior: 'auto' });
-                }}
+                onClick={() => setLegendOpen((open) => !open)}
                 pressed={legendOpen}
               />
               <IconButton
@@ -2107,16 +2136,30 @@ export default function AtlasWorkspace() {
               Explore overlay is active because Explore already renders
               the focused node as its main card; rendering both stacks two
               versions of the same node on screen. */}
-          {!(isMobile && tab === 'explore') && (
+          {isMobile && tab !== 'explore' && selectedRaw && selectedNodeId && !mobileDossier && (
+            <AtlasMobilePeek
+              node={allMetaById.get(selectedNodeId)}
+              raw={selectedRaw}
+              detail={selectedDetailState}
+              nodes={allMetaById}
+              edges={allEdges}
+              expanded={mobileExpanded}
+              onExpand={() => setMobileExpanded((open) => !open)}
+              onClose={clearSelection}
+              onRead={() => setMobileDossier(true)}
+              onPick={(id) => void focusNodeById(id)}
+            />
+          )}
+          {(!isMobile || (tab !== 'explore' && mobileDossier)) && (
             <NodeDetailPanel
               node={selectedRaw}
-              onClose={clearSelection}
+              onClose={isMobile ? () => setMobileDossier(false) : clearSelection}
               relationships={selectedRelationships}
               workspaceChromeOffset
               onNavigateToNode={(nextNodeId) => {
                 void focusNodeById(nextNodeId);
               }}
-              mobileHalf={isMobile}
+              mobileHalf={false}
               detailState={selectedDetailState}
               onRetryDetail={selectedNodeId
                 ? () => void ensureNodeDetail(selectedNodeId)
